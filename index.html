@@ -1127,7 +1127,10 @@
 
         // Optional lowercase email allowlist for shared household accounts.
         // Leave empty ([]) to allow any user authenticated by Firebase Auth + Firestore rules.
-        const ALLOWED_HOUSEHOLD_EMAILS = [];
+        const ALLOWED_HOUSEHOLD_EMAILS = [
+    'stephenparkerknight@gmail.com',
+    'mkyleeknight@gmail.com'
+];
 
         let app, db, auth;
         let currentUser = null;
@@ -1182,10 +1185,11 @@
             } catch (_) {
                 // Ignore storage restrictions
             }
+            
             const email = (user.email || '').toLowerCase();
-            if (email.includes('megan')) {
-                return 'budget';
-            }
+if (email === 'mkyleeknight@gmail.com') {
+    return 'budget';
+}
             return 'full';
         }
 

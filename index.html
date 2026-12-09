@@ -1224,19 +1224,23 @@
         }
 
         // Per-User View Mode ('budget' vs 'full')
+        const USER_DEFAULT_VIEW_MODES = {
+            'stephenparkerknight@gmail.com': 'full',
+            'mkyleeknight@gmail.com': 'budget'
+        };
+
         function getUserDefaultViewMode(user) {
-            try {
-                const saved = localStorage.getItem(`familyBudgetViewMode_${user.uid}`);
-                if (saved === 'budget' || saved === 'full') return saved;
-            } catch (_) {
-                // Ignore storage restrictions
+            if (user?.uid) {
+                try {
+                    const saved = localStorage.getItem(`familyBudgetViewMode_${user.uid}`);
+                    if (saved === 'budget' || saved === 'full') return saved;
+                } catch (_) {
+                    // Ignore storage restrictions
+                }
             }
-            
-            const email = (user.email || '').toLowerCase();
-if (email === 'mkyleeknight@gmail.com') {
-    return 'budget';
-}
-            return 'full';
+
+            const email = (user?.email || '').trim().toLowerCase();
+            return USER_DEFAULT_VIEW_MODES[email] || 'full';
         }
 
         function applyViewMode(mode) {

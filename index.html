@@ -598,11 +598,12 @@
                 <h3 class="font-bold text-lg">Income</h3>
                 <button type="button" onclick="closeModal('income-modal')" class="min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-xl"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Submit a new effective-dated entry when pay changes so prior months keep historical rates and future months update automatically.</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Submit an effective-dated entry (with an optional end date) when pay starts, changes, or ends so prior months keep historical rates and future months update automatically.</p>
 
             <div class="space-y-2.5 mb-4 overflow-y-auto flex-grow pr-1" id="income-streams-list"></div>
 
             <form id="income-form" onsubmit="saveIncomeStream(event)" class="space-y-3 border-t border-slate-200 dark:border-slate-700 pt-4">
+                <input type="hidden" id="inc-edit-id">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label for="inc-name" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Label</label>
@@ -619,17 +620,24 @@
                         </select>
                     </div>
                 </div>
+                <div>
+                    <label for="inc-amount" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Paycheck / Entry Amount ($)</label>
+                    <input type="number" step="0.01" min="0" id="inc-amount" required placeholder="2750.00" class="w-full px-3 py-2.5 min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-600 bg-transparent text-sm font-semibold">
+                </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label for="inc-amount" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Paycheck / Entry Amount ($)</label>
-                        <input type="number" step="0.01" min="0" id="inc-amount" required placeholder="2750.00" class="w-full px-3 py-2.5 min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-600 bg-transparent text-sm font-semibold">
-                    </div>
                     <div>
                         <label for="inc-start-date" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Effective Date</label>
                         <input type="date" id="inc-start-date" required class="w-full px-3 py-2.5 min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-600 bg-transparent text-sm">
                     </div>
+                    <div>
+                        <label for="inc-end-date" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">End Date (Optional)</label>
+                        <input type="date" id="inc-end-date" class="w-full px-3 py-2.5 min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-600 bg-transparent text-sm">
+                    </div>
                 </div>
-                <button type="submit" class="w-full py-3 min-h-[44px] bg-brand-500 hover:bg-brand-600 text-white font-semibold rounded-xl text-sm shadow-md">Save Income Entry</button>
+                <div class="flex gap-2">
+                    <button type="button" id="inc-cancel-edit-btn" onclick="resetIncomeForm()" class="hidden px-4 py-3 min-h-[44px] bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-semibold rounded-xl text-sm">Cancel</button>
+                    <button type="submit" id="inc-submit-btn" class="flex-1 py-3 min-h-[44px] bg-brand-500 hover:bg-brand-600 text-white font-semibold rounded-xl text-sm shadow-md">Save Income Entry</button>
+                </div>
             </form>
         </div>
     </div>
@@ -1659,18 +1667,29 @@
             return amount;
         }
 
-        // Financial Calculations: Date-Based Income Raises, Fixed Expenses, Variable Spent & Surplus Rollover
-        function getIncomeForMonth(monthStr) {
+        function isStreamActiveInMonth(stream, monthStr) {
+            if (!stream.startDate) return false;
             const [year, month] = monthStr.split('-').map(Number);
+            const startOfMonth = new Date(year, month - 1, 1, 0, 0, 0, 0);
             const endOfMonth = new Date(year, month, 0, 23, 59, 59, 999);
 
+            const start = new Date(`${stream.startDate}T00:00:00`);
+            if (start > endOfMonth) return false;
+
+            if (stream.endDate) {
+                const end = new Date(`${stream.endDate}T23:59:59.999`);
+                if (end < startOfMonth) return false;
+            }
+            return true;
+        }
+
+        // Financial Calculations: Date-Based Income Raises, Fixed Expenses, Variable Spent & Surplus Rollover
+        function getIncomeForMonth(monthStr) {
             let total = 0;
             const latestRecurringByName = new Map();
 
             state.incomeStreams.forEach((stream) => {
-                if (!stream.startDate) return;
-                const start = new Date(`${stream.startDate}T00:00:00`);
-                if (start > endOfMonth) return;
+                if (!isStreamActiveInMonth(stream, monthStr)) return;
 
                 const cadence = stream.cadence || 'Monthly';
                 if (cadence === 'One-Time') {
@@ -1678,6 +1697,7 @@
                     return;
                 }
 
+                const start = new Date(`${stream.startDate}T00:00:00`);
                 const key = `${(stream.name || 'Income').trim().toLowerCase()}__${cadence}`;
                 const prev = latestRecurringByName.get(key);
                 if (!prev || new Date(`${prev.startDate}T00:00:00`) <= start) {
@@ -2704,6 +2724,7 @@
             });
             state.incomeStreams.forEach((inc) => {
                 if (inc.startDate && inc.startDate.length >= 7) monthSet.add(inc.startDate.slice(0, 7));
+                if (inc.endDate && inc.endDate.length >= 7) monthSet.add(inc.endDate.slice(0, 7));
             });
             state.fixedBills.forEach((bill) => {
                 if (bill.startMonth && bill.startMonth.length >= 7) monthSet.add(bill.startMonth.slice(0, 7));
@@ -3119,26 +3140,63 @@
         };
 
         // Income, Fixed Expenses & Category Budget CRUD
+        window.resetIncomeForm = function() {
+            document.getElementById('income-form').reset();
+            document.getElementById('inc-edit-id').value = '';
+            document.getElementById('inc-name').value = 'Income';
+            document.getElementById('inc-cadence').value = 'Monthly';
+            document.getElementById('inc-start-date').value = new Date().toISOString().slice(0, 10);
+            document.getElementById('inc-end-date').value = '';
+            document.getElementById('inc-submit-btn').innerText = 'Save Income Entry';
+            document.getElementById('inc-cancel-edit-btn').classList.add('hidden');
+        };
+
+        window.editIncomeStream = function(id) {
+            const stream = state.incomeStreams.find((s) => s.id === id);
+            if (!stream) return;
+
+            document.getElementById('inc-edit-id').value = stream.id;
+            document.getElementById('inc-name').value = stream.name || 'Income';
+            document.getElementById('inc-cadence').value = stream.cadence || 'Monthly';
+            document.getElementById('inc-amount').value = stream.amount ?? '';
+            document.getElementById('inc-start-date').value = stream.startDate || '';
+            document.getElementById('inc-end-date').value = stream.endDate || '';
+            document.getElementById('inc-submit-btn').innerText = 'Update Income Entry';
+            document.getElementById('inc-cancel-edit-btn').classList.remove('hidden');
+        };
+
         window.saveIncomeStream = async function(e) {
             e.preventDefault();
             if (!currentUser || !db) return;
+
+            const editId = document.getElementById('inc-edit-id').value.trim();
+            const startDate = document.getElementById('inc-start-date').value;
+            const endDate = document.getElementById('inc-end-date').value;
+
+            if (endDate && startDate && endDate < startDate) {
+                showToast("End date cannot be before effective date.", "error");
+                return;
+            }
 
             const streamData = {
                 name: document.getElementById('inc-name').value.trim() || 'Income',
                 cadence: document.getElementById('inc-cadence').value,
                 amount: parseFloat(document.getElementById('inc-amount').value),
-                startDate: document.getElementById('inc-start-date').value
+                startDate,
+                endDate: endDate || null
             };
 
             try {
-                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'incomeStreams'), streamData);
-                document.getElementById('income-form').reset();
-                document.getElementById('inc-name').value = 'Income';
-                document.getElementById('inc-cadence').value = 'Monthly';
-                document.getElementById('inc-start-date').value = new Date().toISOString().slice(0, 10);
+                if (editId) {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'incomeStreams', editId), streamData);
+                    showToast("Income entry updated.");
+                } else {
+                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'incomeStreams'), streamData);
+                    showToast("Income entry saved.");
+                }
+                window.resetIncomeForm();
                 renderIncomeModalList();
                 renderAll();
-                showToast("Income entry saved.");
             } catch (err) {
                 showToast("Failed to save income: " + err.message, "error");
             }
@@ -3148,6 +3206,9 @@
             if (!currentUser || !db) return;
             try {
                 await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'incomeStreams', id));
+                if (document.getElementById('inc-edit-id').value === id) {
+                    window.resetIncomeForm();
+                }
                 renderIncomeModalList();
                 showToast("Income entry removed.");
             } catch (err) {
@@ -3484,9 +3545,8 @@
 
         // Modal Helpers
         window.openIncomeModal = function() {
+            window.resetIncomeForm();
             renderIncomeModalList();
-            document.getElementById('inc-name').value = 'Income';
-            document.getElementById('inc-start-date').value = new Date().toISOString().slice(0, 10);
             document.getElementById('income-modal').classList.remove('hidden');
         };
 
@@ -3532,19 +3592,28 @@
             const sorted = [...state.incomeStreams].sort((a, b) => (a.startDate || '').localeCompare(b.startDate || ''));
             container.innerHTML = sorted.map((s) => {
                 const cadence = s.cadence || 'Monthly';
+                const activeInMonth = isStreamActiveInMonth(s, state.currentMonth);
                 const monthlyImpact = getStreamMonthlyImpact(s, state.currentMonth);
+                const endLabel = s.endDate ? ` · Ends: ${escapeHtml(s.endDate)}` : '';
+                const statusBadge = !activeInMonth
+                    ? `<span class="px-2 py-0.5 bg-slate-200 dark:bg-slate-600 text-slate-600 dark:text-slate-300 rounded text-[11px] font-semibold">Inactive in ${escapeHtml(state.currentMonth)}</span>`
+                    : '';
                 return `
-                    <div class="bg-slate-50 dark:bg-slate-700/40 p-3 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <h5 class="font-semibold text-sm">${escapeHtml(s.name || 'Income')}</h5>
+                    <div class="bg-slate-50 dark:bg-slate-700/40 p-3 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 ${activeInMonth ? '' : 'opacity-70'}">
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <h5 class="font-semibold text-sm truncate">${escapeHtml(s.name || 'Income')}</h5>
                                 <span class="px-2 py-0.5 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 rounded text-[11px] font-semibold">${escapeHtml(cadence)}</span>
+                                ${statusBadge}
                             </div>
-                            <p class="text-xs text-slate-500 mt-0.5">Effective: ${escapeHtml(s.startDate)} · Entry: ${formatCurrency(s.amount)}</p>
+                            <p class="text-xs text-slate-500 mt-0.5">Effective: ${escapeHtml(s.startDate)}${endLabel} · Entry: ${formatCurrency(s.amount)}</p>
                         </div>
-                        <div class="flex items-center space-x-3 shrink-0">
-                            <span class="font-bold text-brand-600 dark:text-brand-400 text-sm">${formatCurrency(monthlyImpact)}/mo</span>
-                            <button type="button" onclick="deleteIncomeStream('${s.id}')" aria-label="Delete income entry" class="min-w-[44px] min-h-[44px] flex items-center justify-center text-red-400 hover:text-red-600 text-sm">
+                        <div class="flex items-center space-x-1 shrink-0">
+                            <span class="font-bold text-brand-600 dark:text-brand-400 text-sm mr-1">${formatCurrency(monthlyImpact)}/mo</span>
+                            <button type="button" onclick="editIncomeStream('${s.id}')" aria-label="Edit income entry" class="min-w-[40px] min-h-[40px] flex items-center justify-center text-slate-400 hover:text-brand-600 text-sm">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                            <button type="button" onclick="deleteIncomeStream('${s.id}')" aria-label="Delete income entry" class="min-w-[40px] min-h-[40px] flex items-center justify-center text-red-400 hover:text-red-600 text-sm">
                                 <i class="fa-solid fa-trash-can"></i>
                             </button>
                         </div>

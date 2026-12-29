@@ -150,12 +150,6 @@
                     </div>
 
                     <div class="flex items-center gap-2 shrink-0">
-                        <!-- Budget View vs. Full View Toggle -->
-                        <button type="button" onclick="toggleViewMode()" id="view-mode-toggle-btn" class="min-h-[44px] px-3.5 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 font-semibold text-xs transition flex items-center gap-1.5">
-                            <i class="fa-solid fa-eye"></i>
-                            <span id="view-mode-label">Budget View</span>
-                        </button>
-
                         <!-- Secondary Budget & Workspace Tools Menu -->
                         <div class="relative shrink-0" id="settings-menu-wrapper">
                             <button type="button" onclick="toggleSettingsMenu(event)" aria-label="Budget settings" class="min-w-[44px] min-h-[44px] px-3 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-xl transition text-sm flex items-center justify-center gap-1.5">
@@ -174,10 +168,6 @@
                                 <button type="button" onclick="closeSettingsMenu(); openCategoryBudgetModal();" class="w-full text-left px-4 py-3 text-sm hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center space-x-2.5">
                                     <i class="fa-solid fa-sliders text-amber-500 w-4"></i>
                                     <span>Budget</span>
-                                </button>
-                                <button type="button" onclick="closeSettingsMenu(); toggleViewMode();" class="w-full text-left px-4 py-3 text-sm hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center space-x-2.5">
-                                    <i class="fa-solid fa-table-columns text-indigo-500 w-4"></i>
-                                    <span id="dropdown-view-mode-text">Switch to Budget View</span>
                                 </button>
                                 <div class="border-t border-slate-200 dark:border-slate-700 my-1"></div>
                                 <button type="button" onclick="closeSettingsMenu(); exportDataJSON();" class="w-full text-left px-4 py-3 text-sm hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center space-x-2.5">
@@ -201,11 +191,15 @@
                     </div>
                 </div>
 
-                <!-- Single-Row Scrollable Tab Strip (Hidden in simplified Budget View) -->
+                <!-- Single-Row Scrollable Tab Strip -->
                 <div id="main-tabs-strip" class="flex items-center gap-2 overflow-x-auto pb-0.5 hide-scrollbar">
                     <button type="button" onclick="switchMainTab('dashboard')" id="tab-btn-dashboard" class="min-h-[44px] px-4 bg-brand-500 text-white font-semibold rounded-xl text-xs sm:text-sm shadow-sm transition flex items-center space-x-2 whitespace-nowrap shrink-0">
                         <i class="fa-solid fa-chart-pie"></i>
                         <span>Dashboard</span>
+                    </button>
+                    <button type="button" onclick="switchMainTab('expenses')" id="tab-btn-expenses" class="min-h-[44px] px-4 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-medium rounded-xl text-xs sm:text-sm transition flex items-center space-x-2 whitespace-nowrap shrink-0">
+                        <i class="fa-solid fa-receipt"></i>
+                        <span>Expenses &amp; Bills</span>
                     </button>
                     <button type="button" onclick="switchMainTab('analytics')" id="tab-btn-analytics" class="min-h-[44px] px-4 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-medium rounded-xl text-xs sm:text-sm transition flex items-center space-x-2 whitespace-nowrap shrink-0">
                         <i class="fa-solid fa-chart-line"></i>
@@ -224,39 +218,169 @@
 
             <!-- ==================== TAB 1: DASHBOARD ==================== -->
             <section id="tab-content-dashboard" class="space-y-4 sm:space-y-6 pb-20 md:pb-0">
-
-                <!-- Streamlined Budget View Summary Progress Bar (Visible only in Budget View) -->
-                <div id="budget-view-summary-cards" class="hidden bg-white dark:bg-slate-800 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div class="min-w-0">
-                            <div class="flex items-center gap-2">
-                                <h3 class="font-bold text-base sm:text-lg text-slate-900 dark:text-white">Monthly Variable Budget</h3>
-                                <span id="bv-alert-badge" class="hidden"></span>
-                            </div>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5" id="bv-pacing-sub">Available to spend</p>
-                        </div>
-                        <div class="text-right">
-                            <span class="text-sm sm:text-base text-slate-600 dark:text-slate-300">
-                                <strong id="bv-variable-spent" class="text-slate-900 dark:text-white">$0.00</strong> / <span id="bv-variable-budget">$0.00</span> (<span id="bv-variable-pct">0%</span>)
-                            </span>
-                        </div>
+                <!-- Action Bar: Add Expense Trigger -->
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Monthly Overview</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Variable budget pacing &amp; savings progress</p>
                     </div>
-                    <div class="w-full bg-slate-100 dark:bg-slate-700 h-3 rounded-full overflow-hidden">
-                        <div id="bv-progress-fill" class="bg-brand-500 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
-                    </div>
-                    <div class="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs sm:text-sm">
-                        <div class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-                            <span class="font-medium">Remaining:</span>
-                            <strong id="bv-variable-remaining" class="text-brand-600 dark:text-brand-400">$0.00</strong>
-                        </div>
-                        <div class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-                            <span class="font-medium">Monthly Surplus:</span>
-                            <strong id="bv-net-surplus" class="text-indigo-600 dark:text-indigo-400">$0.00</strong>
-                        </div>
-                    </div>
+                    <button type="button" onclick="openAddExpenseModal()" id="dashboard-add-expense-btn" class="min-h-[44px] px-4 sm:px-5 bg-brand-500 hover:bg-brand-600 text-white font-semibold rounded-xl shadow-md text-xs sm:text-sm transition flex items-center gap-2 shrink-0">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Add Expense</span>
+                    </button>
                 </div>
 
-                <!-- Compact 2x2 Mobile / 5-Card Desktop Financial Overview (Full View) -->
+                <!-- Budget Thresholds & Pacing Card (with Total Variable Spent Tracker) -->
+                <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-700 shadow-sm space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h3 class="font-bold text-lg">Budget Thresholds &amp; Pacing</h3>
+                                <span id="dash-var-alert-badge" class="hidden"></span>
+                            </div>
+                            <p class="text-xs text-slate-500 dark:text-slate-400" id="budget-pacing-summary">Alerts trigger at 80% (amber) and 100%+ (red)</p>
+                        </div>
+                        <button type="button" onclick="openCategoryBudgetModal()" class="min-h-[44px] px-3 text-xs text-brand-600 dark:text-brand-400 font-semibold hover:underline flex items-center">
+                            <i class="fa-solid fa-sliders mr-1"></i>Edit Budget
+                        </button>
+                    </div>
+
+                    <!-- Total Variable Spent Tracker -->
+                    <div class="bg-slate-50 dark:bg-slate-700/30 rounded-xl p-4 border border-slate-200/80 dark:border-slate-700 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                            <span class="font-semibold text-slate-700 dark:text-slate-200">Total Variable Spent</span>
+                            <span class="text-slate-600 dark:text-slate-300">
+                                <strong id="dash-variable-spent" class="text-slate-900 dark:text-white">$0.00</strong> / <span id="dash-variable-budget">$0.00</span> (<span id="dash-variable-pct">0%</span>)
+                            </span>
+                        </div>
+                        <div class="w-full bg-slate-200 dark:bg-slate-600 h-2.5 rounded-full overflow-hidden">
+                            <div id="dash-variable-fill" class="bg-brand-500 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span class="text-slate-500 dark:text-slate-400">Remaining: <strong id="dash-variable-remaining" class="text-brand-600 dark:text-brand-400">$0.00</strong></span>
+                            <span class="text-slate-500 dark:text-slate-400" id="dash-variable-pacing-note"></span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4" id="category-progress-list"></div>
+                </div>
+
+                <!-- Savings Goal Progress Card -->
+                <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-700 shadow-sm space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="font-bold text-lg">Savings Goal Progress</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Track targets &amp; add funds</p>
+                        </div>
+                        <button type="button" onclick="switchMainTab('savings')" class="min-h-[44px] px-3 text-xs text-brand-600 dark:text-brand-400 font-semibold hover:underline flex items-center gap-1">
+                            <span>All Savings Goals</span>
+                            <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3" id="dashboard-savings-goals-list"></div>
+                </div>
+
+                <!-- Mobile Floating Add Expense Button -->
+                <button type="button" id="mobile-add-expense-fab" onclick="openAddExpenseModal()" aria-label="Add Expense" class="md:hidden fixed bottom-5 right-5 z-40 w-14 h-14 rounded-full bg-brand-500 hover:bg-brand-600 active:scale-95 text-white shadow-lg shadow-brand-500/30 flex items-center justify-center transition">
+                    <i class="fa-solid fa-plus text-xl"></i>
+                </button>
+            </section>
+
+            <!-- ==================== TAB 2: EXPENSES & BILLS ==================== -->
+            <section id="tab-content-expenses" class="space-y-6 hidden">
+                <!-- Recent Variable Log (with Search, Filter, Batch Entry & CSV Import) -->
+                <div id="recent-log-card" class="bg-white dark:bg-slate-800 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="font-bold text-lg">Recent Variable Log</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Shared household entries</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300 px-2.5 py-1 rounded-full font-semibold" id="transaction-count">0 items</span>
+                            <button type="button" onclick="toggleBatchEntryMode()" id="toggle-batch-btn" class="min-h-[36px] px-3 rounded-xl text-xs font-semibold border border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-table-list text-brand-500"></i>
+                                <span>Batch Entry (5 Rows)</span>
+                            </button>
+                            <button type="button" onclick="openCsvImportModal()" class="min-h-[36px] px-3 rounded-xl text-xs font-semibold border border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-file-import text-indigo-500"></i>
+                                <span>Import CSV</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Multi-Row Batch Entry Grid (Collapsible) -->
+                    <form id="batch-tx-form" onsubmit="saveBatchTransactions(event)" class="hidden space-y-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-700/30 border border-slate-200 dark:border-slate-700">
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Fill in as many rows as needed (blank amounts are skipped) and save all at once.</p>
+                        <div id="batch-rows-container" class="space-y-2.5"></div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-700">
+                            <button type="button" onclick="addBatchRow()" class="min-h-[40px] px-3.5 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-xs font-semibold text-slate-700 dark:text-slate-200 transition">
+                                <i class="fa-solid fa-plus mr-1"></i>Add Another Row
+                            </button>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="toggleBatchEntryMode()" class="min-h-[40px] px-4 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300">Cancel</button>
+                                <button type="submit" class="min-h-[40px] px-5 bg-brand-500 hover:bg-brand-600 text-white font-semibold rounded-xl shadow-md text-xs sm:text-sm transition flex items-center gap-1.5">
+                                    <i class="fa-solid fa-check-double"></i>
+                                    <span>Save All Rows</span>
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <!-- Search & Category Filter Bar -->
+                    <div class="space-y-2">
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                            <input type="text" id="tx-search-input" list="recent-payee-notes" oninput="handleTxFilterChange()" placeholder="Search merchant, note, or member..." class="w-full pl-8 pr-8 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-transparent text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                            <button type="button" id="tx-search-clear" onclick="clearTxFilters()" aria-label="Clear filters" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs">
+                                <i class="fa-solid fa-circle-xmark"></i>
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-1.5 overflow-x-auto pb-1 hide-scrollbar" id="tx-filter-pills"></div>
+                    </div>
+
+                    <div class="flex-grow overflow-y-auto max-h-[520px] space-y-3 pr-1" id="transactions-list"></div>
+                </div>
+
+                <!-- Fixed Expenses Table (Collapsed by default) -->
+                <div id="fixed-bills-card" class="bg-white dark:bg-slate-800 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-700 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <button type="button" id="fixed-bills-toggle-btn" onclick="toggleFixedBillsSection()" aria-expanded="false" aria-controls="fixed-bills-body" class="flex items-center gap-2.5 text-left min-h-[44px] group">
+                            <div>
+                                <h3 class="font-bold text-lg flex items-center gap-2 text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition">
+                                    <span>Fixed Expenses</span>
+                                    <i id="fixed-bills-chevron" class="fa-solid fa-chevron-down text-xs text-slate-400 transition-transform duration-200"></i>
+                                </h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Only bills active in the selected month count toward totals</p>
+                            </div>
+                        </button>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 px-3 py-1 rounded-full font-medium" id="fixed-bills-count">0 active</span>
+                            <span class="text-xs bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 px-3 py-1 rounded-full font-semibold" id="fixed-bills-total">$0.00</span>
+                            <button type="button" onclick="openFixedBillsModal()" class="min-h-[44px] px-3 text-xs text-brand-600 dark:text-brand-400 font-semibold hover:underline flex items-center">
+                                <i class="fa-solid fa-plus mr-1"></i>Manage
+                            </button>
+                        </div>
+                    </div>
+                    <div id="fixed-bills-body" class="hidden overflow-x-auto mt-4">
+                        <table class="w-full text-left text-sm">
+                            <thead class="border-b border-slate-200 dark:border-slate-700 text-xs uppercase text-slate-400 font-semibold">
+                                <tr>
+                                    <th class="py-3 px-2">Expense</th>
+                                    <th class="py-3 px-2">Due Day</th>
+                                    <th class="py-3 px-2 text-right">Amount</th>
+                                    <th class="py-3 px-2 text-center">Status</th>
+                                    <th class="py-3 px-2 text-right">Edit</th>
+                                </tr>
+                            </thead>
+                            <tbody id="fixed-bills-table-body" class="divide-y divide-slate-100 dark:divide-slate-700"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 3: ANALYTICS & ANNUAL SUMMARY ==================== -->
+            <section id="tab-content-analytics" class="space-y-6 hidden">
+                <!-- Top-Level Summary KPIs -->
                 <div id="full-kpi-grid" class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
                     <div class="bg-white dark:bg-slate-800 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm flex items-center justify-between gap-2">
                         <div class="min-w-0">
@@ -319,168 +443,6 @@
                         </div>
                     </div>
                 </div>
-
-                <!-- Fast Variable Expense Logger (Collapsible) -->
-                <div id="quick-entry-card" class="bg-white dark:bg-slate-800 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-700 shadow-sm space-y-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <button type="button" id="quick-entry-toggle-btn" onclick="toggleQuickEntry()" aria-expanded="false" aria-controls="quick-entry-body" class="min-h-[40px] flex items-center gap-2 text-left font-bold text-base text-slate-900 dark:text-white hover:text-brand-600 dark:hover:text-brand-400 transition">
-                            <i class="fa-solid fa-bolt text-amber-500"></i>
-                            <span>Quick Variable Expense Entry</span>
-                            <i id="quick-entry-chevron" class="fa-solid fa-chevron-down text-xs text-slate-400 transition-transform duration-200"></i>
-                        </button>
-                        <div id="quick-entry-extra-tools" class="flex items-center gap-2">
-                            <button type="button" onclick="expandQuickEntry(); toggleBatchEntryMode();" id="toggle-batch-btn" class="min-h-[36px] px-3 rounded-xl text-xs font-semibold border border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5">
-                                <i class="fa-solid fa-table-list text-brand-500"></i>
-                                <span>Batch Entry (5 Rows)</span>
-                            </button>
-                            <button type="button" onclick="openCsvImportModal()" class="min-h-[36px] px-3 rounded-xl text-xs font-semibold border border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5">
-                                <i class="fa-solid fa-file-import text-indigo-500"></i>
-                                <span>Import CSV</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="flex items-center gap-2 overflow-x-auto pb-1 hide-scrollbar" id="quick-category-pills"></div>
-
-                    <div id="quick-entry-body" class="hidden space-y-3 pt-1">
-                    <!-- Single-Row Entry Container -->
-                    <div id="single-tx-container">
-                        <form id="fast-tx-form" onsubmit="saveFastTransaction(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-                            <div class="sm:col-span-2">
-                                <label for="ftx-date" class="sr-only">Date</label>
-                                <input type="date" id="ftx-date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-transparent text-sm">
-                            </div>
-                            <div class="sm:col-span-3">
-                                <label for="ftx-category" class="sr-only">Category</label>
-                                <select id="ftx-category" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm font-medium"></select>
-                            </div>
-                            <div class="sm:col-span-2">
-                                <label for="ftx-amount" class="sr-only">Amount</label>
-                                <div class="relative">
-                                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 font-bold">$</span>
-                                    <input type="number" step="0.01" min="0.01" id="ftx-amount" required placeholder="0.00" class="w-full pl-7 pr-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-transparent text-sm font-semibold">
-                                </div>
-                            </div>
-                            <div class="sm:col-span-3">
-                                <label for="ftx-notes" class="sr-only">Store or Note</label>
-                                <input type="text" id="ftx-notes" list="recent-payee-notes" autocomplete="off" placeholder="Store / item note..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-transparent text-sm">
-                            </div>
-                            <div class="sm:col-span-2">
-                                <button type="submit" class="w-full py-2.5 bg-brand-500 hover:bg-brand-600 text-white font-semibold rounded-xl shadow-md text-sm transition flex items-center justify-center space-x-2">
-                                    <i class="fa-solid fa-plus"></i>
-                                    <span>Add Expense</span>
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-
-                    <!-- Multi-Row Batch Entry Grid -->
-                    <form id="batch-tx-form" onsubmit="saveBatchTransactions(event)" class="hidden space-y-3 pt-1">
-                        <p class="text-xs text-slate-500 dark:text-slate-400">Fill in as many rows as needed (blank amounts are skipped) and save all at once.</p>
-                        <div id="batch-rows-container" class="space-y-2.5"></div>
-                        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-700">
-                            <button type="button" onclick="addBatchRow()" class="min-h-[40px] px-3.5 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-xs font-semibold text-slate-700 dark:text-slate-200 transition">
-                                <i class="fa-solid fa-plus mr-1"></i>Add Another Row
-                            </button>
-                            <div class="flex items-center gap-2">
-                                <button type="button" onclick="toggleBatchEntryMode()" class="min-h-[40px] px-4 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300">Cancel</button>
-                                <button type="submit" class="min-h-[40px] px-5 bg-brand-500 hover:bg-brand-600 text-white font-semibold rounded-xl shadow-md text-xs sm:text-sm transition flex items-center gap-1.5">
-                                    <i class="fa-solid fa-check-double"></i>
-                                    <span>Save All Rows</span>
-                                </button>
-                            </div>
-                        </div>
-                    </form>
-                    </div>
-                </div>
-
-                <!-- Main Dashboard Grid: Category Budget & Fixed Expenses + Recent Variable Transactions -->
-                <div id="dashboard-main-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <div id="dashboard-left-col" class="lg:col-span-2 space-y-6">
-                        <!-- Category Budget Threshold Progress (Amber at 80%, Red at 100%) -->
-                        <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-700 shadow-sm">
-                            <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
-                                <div>
-                                    <h3 class="font-bold text-lg">Budget Thresholds & Pacing</h3>
-                                    <p class="text-xs text-slate-500 dark:text-slate-400" id="budget-pacing-summary">Alerts trigger at 80% (amber) and 100%+ (red)</p>
-                                </div>
-                                <button type="button" onclick="openCategoryBudgetModal()" class="min-h-[44px] px-3 text-xs text-brand-600 dark:text-brand-400 font-semibold hover:underline flex items-center">
-                                    <i class="fa-solid fa-sliders mr-1"></i>Edit Budget
-                                </button>
-                            </div>
-                            <div class="space-y-4" id="category-progress-list"></div>
-                        </div>
-
-                        <!-- Fixed Expenses Table (Collapsible in Full View, Hidden in Budget View) -->
-                        <div id="fixed-bills-card" class="bg-white dark:bg-slate-800 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-700 shadow-sm">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <button type="button" id="fixed-bills-toggle-btn" onclick="toggleFixedBillsSection()" aria-expanded="false" aria-controls="fixed-bills-body" class="flex items-center gap-2.5 text-left min-h-[44px] group">
-                                    <div>
-                                        <h3 class="font-bold text-lg flex items-center gap-2 text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition">
-                                            <span>Fixed Expenses</span>
-                                            <i id="fixed-bills-chevron" class="fa-solid fa-chevron-down text-xs text-slate-400 transition-transform duration-200"></i>
-                                        </h3>
-                                        <p class="text-xs text-slate-500 dark:text-slate-400">Only bills active in the selected month count toward totals</p>
-                                    </div>
-                                </button>
-                                <div class="flex items-center gap-2">
-                                    <span class="text-xs bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 px-3 py-1 rounded-full font-medium" id="fixed-bills-count">0 active</span>
-                                    <button type="button" onclick="openFixedBillsModal()" class="min-h-[44px] px-3 text-xs text-brand-600 dark:text-brand-400 font-semibold hover:underline flex items-center">
-                                        <i class="fa-solid fa-plus mr-1"></i>Manage
-                                    </button>
-                                </div>
-                            </div>
-                            <div id="fixed-bills-body" class="hidden overflow-x-auto mt-4">
-                                <table class="w-full text-left text-sm">
-                                    <thead class="border-b border-slate-200 dark:border-slate-700 text-xs uppercase text-slate-400 font-semibold">
-                                        <tr>
-                                            <th class="py-3 px-2">Expense</th>
-                                            <th class="py-3 px-2">Due Day</th>
-                                            <th class="py-3 px-2 text-right">Amount</th>
-                                            <th class="py-3 px-2 text-center">Status</th>
-                                            <th class="py-3 px-2 text-right">Edit</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="fixed-bills-table-body" class="divide-y divide-slate-100 dark:divide-slate-700"></tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Variable Expense Feed with Search & Category Filter (Hidden in simplified Budget View) -->
-                    <div id="recent-log-card" class="bg-white dark:bg-slate-800 rounded-2xl p-6 border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col">
-                        <div class="flex items-center justify-between mb-3">
-                            <div>
-                                <h3 class="font-bold text-lg">Recent Variable Log</h3>
-                                <p class="text-xs text-slate-500 dark:text-slate-400">Shared household entries</p>
-                            </div>
-                            <span class="text-xs bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300 px-2.5 py-1 rounded-full font-semibold" id="transaction-count">0 items</span>
-                        </div>
-
-                        <!-- Search & Category Filter Bar -->
-                        <div class="space-y-2 mb-3">
-                            <div class="relative">
-                                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                                <input type="text" id="tx-search-input" list="recent-payee-notes" oninput="handleTxFilterChange()" placeholder="Search merchant, note, or member..." class="w-full pl-8 pr-8 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-transparent text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
-                                <button type="button" id="tx-search-clear" onclick="clearTxFilters()" aria-label="Clear filters" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs">
-                                    <i class="fa-solid fa-circle-xmark"></i>
-                                </button>
-                            </div>
-                            <div class="flex items-center gap-1.5 overflow-x-auto pb-1 hide-scrollbar" id="tx-filter-pills"></div>
-                        </div>
-
-                        <div class="flex-grow overflow-y-auto max-h-[520px] space-y-3 pr-1" id="transactions-list"></div>
-                    </div>
-                </div>
-
-                <!-- Mobile Floating Add Expense Button -->
-                <button type="button" id="mobile-add-expense-fab" onclick="openAddExpenseModal()" aria-label="Add Expense" class="md:hidden fixed bottom-5 right-5 z-40 w-14 h-14 rounded-full bg-brand-500 hover:bg-brand-600 active:scale-95 text-white shadow-lg shadow-brand-500/30 flex items-center justify-center transition">
-                    <i class="fa-solid fa-plus text-xl"></i>
-                </button>
-            </section>
-
-            <!-- ==================== TAB 2: ANALYTICS & ANNUAL SUMMARY ==================== -->
-            <section id="tab-content-analytics" class="space-y-6 hidden">
                 <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 border border-slate-200 dark:border-slate-700 shadow-sm space-y-5">
                     <div>
                         <h3 class="font-bold text-xl">Month-to-Month Comparison</h3>
@@ -765,6 +727,10 @@
             <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Log a variable expense to your shared household budget.</p>
 
             <form id="add-tx-form" onsubmit="submitAddTransaction(event)" class="space-y-4">
+                <div>
+                    <span class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Quick Category</span>
+                    <div class="flex items-center gap-1.5 overflow-x-auto pb-1 hide-scrollbar" id="atx-category-pills"></div>
+                </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label for="atx-date" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Date</label>
@@ -1195,7 +1161,7 @@
     </div>
 
     <!-- Non-blocking Toast Banner -->
-    <div id="toast" role="status" aria-live="polite" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white px-5 py-3 rounded-xl shadow-2xl flex items-center space-x-3 text-sm">
+    <div id="toast" role="status" aria-live="polite" class="fixed bottom-24 md:bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white px-5 py-3 rounded-xl shadow-2xl flex items-center space-x-3 text-sm">
         <i id="toast-icon" class="fa-solid fa-circle-check text-brand-400"></i>
         <span id="toast-message">Updated</span>
     </div>
@@ -1250,7 +1216,6 @@
         let txCategoryFilter = 'ALL';
         let txSearchQuery = '';
         let pendingJsonRestorePayload = null;
-        let viewMode = 'full';
 
         // Core Application State
         const state = {
@@ -1287,81 +1252,6 @@
             const email = (user.email || '').trim().toLowerCase();
             return ALLOWED_HOUSEHOLD_EMAILS.includes(email);
         }
-
-        // Per-User View Mode ('budget' vs 'full')
-        const USER_DEFAULT_VIEW_MODES = {
-            'stephenparkerknight@gmail.com': 'full',
-            'mkyleeknight@gmail.com': 'budget'
-        };
-
-        function getUserDefaultViewMode(user) {
-            if (user?.uid) {
-                try {
-                    const saved = localStorage.getItem(`familyBudgetViewMode_${user.uid}`);
-                    if (saved === 'budget' || saved === 'full') return saved;
-                } catch (_) {
-                    // Ignore storage restrictions
-                }
-            }
-
-            const email = (user?.email || '').trim().toLowerCase();
-            return USER_DEFAULT_VIEW_MODES[email] || 'full';
-        }
-
-        function applyViewMode(mode) {
-            viewMode = mode === 'budget' ? 'budget' : 'full';
-            const isBudget = viewMode === 'budget';
-
-            const tabsStrip = document.getElementById('main-tabs-strip');
-            const fullKpiGrid = document.getElementById('full-kpi-grid');
-            const budgetSummaryCards = document.getElementById('budget-view-summary-cards');
-            const extraTools = document.getElementById('quick-entry-extra-tools');
-            const fixedBillsCard = document.getElementById('fixed-bills-card');
-            const recentLogCard = document.getElementById('recent-log-card');
-            const mainGrid = document.getElementById('dashboard-main-grid');
-            const leftCol = document.getElementById('dashboard-left-col');
-            const toggleLabel = document.getElementById('view-mode-label');
-            const dropdownLabel = document.getElementById('dropdown-view-mode-text');
-
-            if (isBudget) {
-                window.switchMainTab('dashboard');
-                if (isBatchMode) window.toggleBatchEntryMode();
-                if (tabsStrip) tabsStrip.classList.add('hidden');
-                if (fullKpiGrid) fullKpiGrid.classList.add('hidden');
-                if (budgetSummaryCards) budgetSummaryCards.classList.remove('hidden');
-                if (extraTools) extraTools.classList.add('hidden');
-                if (fixedBillsCard) fixedBillsCard.classList.add('hidden');
-                if (recentLogCard) recentLogCard.classList.add('hidden');
-                if (mainGrid) mainGrid.className = "grid grid-cols-1 gap-6";
-                if (leftCol) leftCol.className = "space-y-6";
-                if (toggleLabel) toggleLabel.innerText = "Full View";
-                if (dropdownLabel) dropdownLabel.innerText = "Switch to Full View";
-            } else {
-                if (tabsStrip) tabsStrip.classList.remove('hidden');
-                if (fullKpiGrid) fullKpiGrid.classList.remove('hidden');
-                if (budgetSummaryCards) budgetSummaryCards.classList.add('hidden');
-                if (extraTools) extraTools.classList.remove('hidden');
-                if (fixedBillsCard) fixedBillsCard.classList.remove('hidden');
-                if (recentLogCard) recentLogCard.classList.remove('hidden');
-                if (mainGrid) mainGrid.className = "grid grid-cols-1 lg:grid-cols-3 gap-6";
-                if (leftCol) leftCol.className = "lg:col-span-2 space-y-6";
-                if (toggleLabel) toggleLabel.innerText = "Budget View";
-                if (dropdownLabel) dropdownLabel.innerText = "Switch to Budget View";
-            }
-        }
-
-        window.toggleViewMode = function() {
-            const nextMode = viewMode === 'budget' ? 'full' : 'budget';
-            if (currentUser) {
-                try {
-                    localStorage.setItem(`familyBudgetViewMode_${currentUser.uid}`, nextMode);
-                } catch (_) {
-                    // Ignore storage restrictions
-                }
-            }
-            applyViewMode(nextMode);
-            showToast(nextMode === 'budget' ? "Switched to Budget View." : "Switched to Full View.");
-        };
 
         // Theme Preference Handling
         const themeToggleBtn = document.getElementById('theme-toggle');
@@ -1431,26 +1321,7 @@
             }
         });
 
-        // Collapsible Quick Variable Expense Entry & Fixed Expenses helpers
-        window.expandQuickEntry = function() {
-            const body = document.getElementById('quick-entry-body');
-            const btn = document.getElementById('quick-entry-toggle-btn');
-            const chevron = document.getElementById('quick-entry-chevron');
-            if (body) body.classList.remove('hidden');
-            if (btn) btn.setAttribute('aria-expanded', 'true');
-            if (chevron) chevron.classList.add('rotate-180');
-        };
-
-        window.toggleQuickEntry = function() {
-            const body = document.getElementById('quick-entry-body');
-            const btn = document.getElementById('quick-entry-toggle-btn');
-            const chevron = document.getElementById('quick-entry-chevron');
-            if (!body) return;
-            const isHidden = body.classList.toggle('hidden');
-            if (btn) btn.setAttribute('aria-expanded', String(!isHidden));
-            if (chevron) chevron.classList.toggle('rotate-180', !isHidden);
-        };
-
+        // Collapsible Fixed Expenses helper
         window.toggleFixedBillsSection = function() {
             const body = document.getElementById('fixed-bills-body');
             const btn = document.getElementById('fixed-bills-toggle-btn');
@@ -1558,7 +1429,6 @@
                 }
             });
 
-            document.getElementById('ftx-date').value = new Date().toISOString().slice(0, 10);
             syncDynamicCategorySelectors();
             syncPayeeAutocompleteOptions();
             document.getElementById('confirm-modal-submit').addEventListener('click', async () => {
@@ -1601,7 +1471,6 @@
                     document.getElementById('current-user-uid').value = user.uid;
                     document.getElementById('household-id-code').innerText = appId;
                     updateAuthNav(user);
-                    applyViewMode(getUserDefaultViewMode(user));
                     setupFirestoreSync();
                 } else {
                     currentUser = null;
@@ -1749,15 +1618,6 @@
         function syncDynamicCategorySelectors() {
             const categories = getBudgetCategories();
 
-            const ftxSelect = document.getElementById('ftx-category');
-            if (ftxSelect) {
-                const currentVal = ftxSelect.value;
-                ftxSelect.innerHTML = categories
-                    .map((cat) => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`)
-                    .join('');
-                ftxSelect.value = categories.includes(currentVal) ? currentVal : categories[0];
-            }
-
             const atxSelect = document.getElementById('atx-category');
             if (atxSelect) {
                 const currentVal = atxSelect.value;
@@ -1792,7 +1652,7 @@
 
         // Main Tab Navigation
         window.switchMainTab = function(tabName) {
-            const tabs = ['dashboard', 'analytics', 'projects', 'savings'];
+            const tabs = ['dashboard', 'expenses', 'analytics', 'projects', 'savings'];
             tabs.forEach((t) => {
                 const contentEl = document.getElementById(`tab-content-${t}`);
                 const btnEl = document.getElementById(`tab-btn-${t}`);
@@ -2039,60 +1899,53 @@
                 ? `${varBudgetPct}% of ${formatCurrency(totalVariableBudget)}`
                 : 'Groceries, gas, dining';
 
-            // Update Budget View unified progress bar
-            const bvSpentEl = document.getElementById('bv-variable-spent');
-            const bvBudgetEl = document.getElementById('bv-variable-budget');
-            const bvPctEl = document.getElementById('bv-variable-pct');
-            const bvFillEl = document.getElementById('bv-progress-fill');
-            const bvBadgeEl = document.getElementById('bv-alert-badge');
-            const bvRemEl = document.getElementById('bv-variable-remaining');
-            const bvPacingEl = document.getElementById('bv-pacing-sub');
-            const bvSurplusEl = document.getElementById('bv-net-surplus');
+            // Update Dashboard Total Variable Spent tracker
+            const dashSpentEl = document.getElementById('dash-variable-spent');
+            const dashBudgetEl = document.getElementById('dash-variable-budget');
+            const dashPctEl = document.getElementById('dash-variable-pct');
+            const dashFillEl = document.getElementById('dash-variable-fill');
+            const dashBadgeEl = document.getElementById('dash-var-alert-badge');
+            const dashRemEl = document.getElementById('dash-variable-remaining');
+            const dashPacingNoteEl = document.getElementById('dash-variable-pacing-note');
 
-            const bvBarWidth = Math.min(Math.max(varBudgetPct, 0), 100);
-            if (bvSpentEl) {
-                bvSpentEl.innerText = formatCurrency(totalVariableSpent);
-                bvSpentEl.className = varBudgetPct >= 100 && totalVariableBudget > 0
+            const dashBarWidth = Math.min(Math.max(varBudgetPct, 0), 100);
+            if (dashSpentEl) {
+                dashSpentEl.innerText = formatCurrency(totalVariableSpent);
+                dashSpentEl.className = varBudgetPct >= 100 && totalVariableBudget > 0
                     ? "text-red-600 dark:text-red-400"
                     : (varBudgetPct >= 80 && totalVariableBudget > 0
                         ? "text-amber-600 dark:text-amber-400"
                         : "text-slate-900 dark:text-white");
             }
-            if (bvBudgetEl) bvBudgetEl.innerText = formatCurrency(totalVariableBudget);
-            if (bvPctEl) bvPctEl.innerText = `${varBudgetPct}%`;
-            if (bvFillEl) {
+            if (dashBudgetEl) dashBudgetEl.innerText = formatCurrency(totalVariableBudget);
+            if (dashPctEl) dashPctEl.innerText = `${varBudgetPct}%`;
+            if (dashFillEl) {
                 let fillColor = 'bg-brand-500';
                 if (varBudgetPct >= 100 && totalVariableBudget > 0) fillColor = 'bg-red-500';
                 else if (varBudgetPct >= 80 && totalVariableBudget > 0) fillColor = 'bg-amber-500';
-                bvFillEl.className = `${fillColor} h-3 rounded-full transition-all duration-500`;
-                bvFillEl.style.width = `${bvBarWidth}%`;
+                dashFillEl.className = `${fillColor} h-2.5 rounded-full transition-all duration-500`;
+                dashFillEl.style.width = `${dashBarWidth}%`;
             }
-            if (bvBadgeEl) {
+            if (dashBadgeEl) {
                 if (varBudgetPct >= 100 && totalVariableBudget > 0) {
-                    bvBadgeEl.className = "px-2 py-0.5 bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 text-[10px] rounded-full font-bold";
-                    bvBadgeEl.innerText = "100%+ LIMIT";
+                    dashBadgeEl.className = "px-2 py-0.5 bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 text-[10px] rounded-full font-bold";
+                    dashBadgeEl.innerText = "100%+ LIMIT";
                 } else if (varBudgetPct >= 80 && totalVariableBudget > 0) {
-                    bvBadgeEl.className = "px-2 py-0.5 bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 text-[10px] rounded-full font-bold";
-                    bvBadgeEl.innerText = "80% ALERT";
+                    dashBadgeEl.className = "px-2 py-0.5 bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 text-[10px] rounded-full font-bold";
+                    dashBadgeEl.innerText = "80% ALERT";
                 } else {
-                    bvBadgeEl.className = "hidden";
-                    bvBadgeEl.innerText = "";
+                    dashBadgeEl.className = "hidden";
+                    dashBadgeEl.innerText = "";
                 }
             }
-            if (bvRemEl) {
-                bvRemEl.innerText = formatCurrency(varRemaining);
-                bvRemEl.className = varRemaining < 0
+            if (dashRemEl) {
+                dashRemEl.innerText = formatCurrency(varRemaining);
+                dashRemEl.className = varRemaining < 0
                     ? "text-red-600 dark:text-red-400"
                     : "text-brand-600 dark:text-brand-400";
             }
-            if (bvSurplusEl) {
-                bvSurplusEl.innerText = formatCurrency(monthlySurplus);
-                bvSurplusEl.className = monthlySurplus < 0
-                    ? "text-red-600 dark:text-red-400"
-                    : "text-indigo-600 dark:text-indigo-400";
-            }
 
-            // Pacing subtitle on Budget Thresholds card & Budget View summary card
+            // Pacing subtitle on Budget Thresholds card
             const pacingEl = document.getElementById('budget-pacing-summary');
             const now = new Date();
             const currentIsoMonth = now.toISOString().slice(0, 7);
@@ -2104,14 +1957,16 @@
                 if (pacingEl) {
                     pacingEl.innerText = `${formatCurrency(Math.max(varRemaining, 0))} variable budget left · ${daysLeft}d remaining (${formatCurrency(dailySafe)}/day)`;
                 }
-                if (bvPacingEl) {
-                    bvPacingEl.innerText = `${daysLeft}d left · ${formatCurrency(dailySafe)}/day`;
+                if (dashPacingNoteEl) {
+                    dashPacingNoteEl.innerText = `${daysLeft}d left · ${formatCurrency(dailySafe)}/day`;
                 }
             } else {
                 const fallbackText = `Total variable target: ${formatCurrency(totalVariableBudget)} (${varRemaining >= 0 ? formatCurrency(varRemaining) + ' under' : formatCurrency(Math.abs(varRemaining)) + ' over'})`;
                 if (pacingEl) pacingEl.innerText = fallbackText;
-                if (bvPacingEl) bvPacingEl.innerText = `Target: ${formatCurrency(totalVariableBudget)}`;
+                if (dashPacingNoteEl) dashPacingNoteEl.innerText = `Target: ${formatCurrency(totalVariableBudget)}`;
             }
+
+            renderDashboardSavingsGoals();
 
             const netEl = document.getElementById('kpi-net-cash');
             netEl.innerText = formatCurrency(monthlySurplus);
@@ -2198,6 +2053,8 @@
                 (bill) => !getFixedBillEffectiveDetails(bill, state.currentMonth).isInactiveWindow
             ).length;
             document.getElementById('fixed-bills-count').innerText = `${activeCount} active`;
+            const fixedTotalEl = document.getElementById('fixed-bills-total');
+            if (fixedTotalEl) fixedTotalEl.innerText = formatCurrency(getFixedBillsTotal());
 
             if (state.fixedBills.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-400 text-sm">No fixed expenses configured yet.</td></tr>`;
@@ -2336,25 +2193,22 @@
             `).join('');
         }
 
-        window.selectQuickCategory = function(categoryName, btnEl) {
-            window.expandQuickEntry();
-            const selectEl = document.getElementById('ftx-category');
+        window.selectModalCategoryPill = function(categoryName, btnEl) {
+            const selectEl = document.getElementById('atx-category');
             if (selectEl) selectEl.value = categoryName;
 
-            document.querySelectorAll('.quick-pill').forEach((pill) => {
+            document.querySelectorAll('#atx-category-pills .atx-pill').forEach((pill) => {
                 pill.classList.remove('bg-brand-500', 'text-white', 'border-brand-500');
-                pill.classList.add('bg-slate-100', 'dark:bg-slate-700', 'text-slate-700', 'dark:text-slate-200');
+                pill.classList.add('bg-slate-100', 'dark:bg-slate-700', 'text-slate-700', 'dark:text-slate-200', 'border-slate-200', 'dark:border-slate-600');
             });
 
             if (btnEl) {
-                btnEl.classList.remove('bg-slate-100', 'dark:bg-slate-700', 'text-slate-700', 'dark:text-slate-200');
+                btnEl.classList.remove('bg-slate-100', 'dark:bg-slate-700', 'text-slate-700', 'dark:text-slate-200', 'border-slate-200', 'dark:border-slate-600');
                 btnEl.classList.add('bg-brand-500', 'text-white', 'border-brand-500');
             }
 
-            const amtEl = document.getElementById('ftx-amount');
-            if (amtEl) {
-                amtEl.focus();
-            }
+            const amtEl = document.getElementById('atx-amount');
+            if (amtEl) amtEl.focus();
         };
 
         async function createVariableTransaction(txDate, category, amount, notes) {
@@ -2384,32 +2238,28 @@
             }
         }
 
-        window.saveFastTransaction = async function(e) {
-            e.preventDefault();
-            const txDate = document.getElementById('ftx-date').value;
-            const category = document.getElementById('ftx-category').value;
-            const amount = parseFloat(document.getElementById('ftx-amount').value);
-            const notes = document.getElementById('ftx-notes').value.trim();
-
-            if (await createVariableTransaction(txDate, category, amount, notes)) {
-                document.getElementById('ftx-amount').value = '';
-                document.getElementById('ftx-notes').value = '';
-            }
-        };
-
         window.openAddExpenseModal = function() {
-            window.expandQuickEntry();
-            const ftxDate = document.getElementById('ftx-date')?.value;
             const today = new Date().toISOString().slice(0, 10);
-            document.getElementById('atx-date').value = ftxDate || today;
+            document.getElementById('atx-date').value = today;
 
             const categories = getBudgetCategories();
             const atxSelect = document.getElementById('atx-category');
-            const ftxCat = document.getElementById('ftx-category')?.value;
             atxSelect.innerHTML = categories
                 .map((cat) => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`)
                 .join('');
-            atxSelect.value = categories.includes(ftxCat) ? ftxCat : categories[0];
+            const defaultCat = categories[0] || '';
+            atxSelect.value = defaultCat;
+
+            const pillsContainer = document.getElementById('atx-category-pills');
+            if (pillsContainer) {
+                pillsContainer.innerHTML = categories.map((cat, idx) => {
+                    const active = idx === 0;
+                    const cls = active
+                        ? 'bg-brand-500 text-white border-brand-500'
+                        : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-600';
+                    return `<button type="button" onclick="selectModalCategoryPill('${escapeHtml(cat).replace(/'/g, "\\'")}', this)" class="atx-pill px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0 transition ${cls}">${escapeHtml(cat)}</button>`;
+                }).join('');
+            }
 
             document.getElementById('atx-amount').value = '';
             document.getElementById('atx-notes').value = '';
@@ -2433,28 +2283,25 @@
         let isBatchMode = false;
         window.toggleBatchEntryMode = function() {
             isBatchMode = !isBatchMode;
-            const singleContainer = document.getElementById('single-tx-container');
             const batchForm = document.getElementById('batch-tx-form');
             const toggleBtn = document.getElementById('toggle-batch-btn');
 
             if (isBatchMode) {
-                singleContainer.classList.add('hidden');
-                batchForm.classList.remove('hidden');
-                toggleBtn.innerHTML = `<i class="fa-solid fa-bolt text-amber-500"></i><span>Single Entry</span>`;
+                if (batchForm) batchForm.classList.remove('hidden');
+                if (toggleBtn) toggleBtn.innerHTML = `<i class="fa-solid fa-xmark text-slate-500"></i><span>Close Batch</span>`;
                 const rowsContainer = document.getElementById('batch-rows-container');
-                if (rowsContainer.children.length === 0) {
+                if (rowsContainer && rowsContainer.children.length === 0) {
                     for (let i = 0; i < 5; i++) window.addBatchRow();
                 }
             } else {
-                singleContainer.classList.remove('hidden');
-                batchForm.classList.add('hidden');
-                toggleBtn.innerHTML = `<i class="fa-solid fa-table-list text-brand-500"></i><span>Batch Entry (5 Rows)</span>`;
+                if (batchForm) batchForm.classList.add('hidden');
+                if (toggleBtn) toggleBtn.innerHTML = `<i class="fa-solid fa-table-list text-brand-500"></i><span>Batch Entry (5 Rows)</span>`;
             }
         };
 
         window.addBatchRow = function() {
             const container = document.getElementById('batch-rows-container');
-            const defaultDate = document.getElementById('ftx-date').value || new Date().toISOString().slice(0, 10);
+            const defaultDate = new Date().toISOString().slice(0, 10);
             const categories = getBudgetCategories();
             const catOptionsHtml = categories
                 .map((cat) => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`)
@@ -3185,6 +3032,45 @@
                                     ${expensesRowsHtml}
                                 </tbody>
                             </table>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderDashboardSavingsGoals() {
+            const container = document.getElementById('dashboard-savings-goals-list');
+            if (!container) return;
+
+            if (state.savingsGoals.length === 0) {
+                container.innerHTML = `<p class="text-sm text-slate-400 col-span-full py-2">No savings goals yet. Open <button type="button" onclick="switchMainTab('savings')" class="text-brand-600 dark:text-brand-400 font-semibold hover:underline">Savings Goals</button> to create one.</p>`;
+                return;
+            }
+
+            container.innerHTML = state.savingsGoals.map((sg) => {
+                const target = Number(sg.targetAmount || 0);
+                const saved = Number(sg.currentSaved || 0);
+                const pct = target > 0 ? Math.min(Math.round((saved / target) * 100), 100) : 0;
+
+                return `
+                    <div class="bg-slate-50 dark:bg-slate-700/30 p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2.5 flex flex-col justify-between">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <h4 class="font-bold text-sm text-slate-900 dark:text-white truncate">${escapeHtml(sg.name)}</h4>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">${formatCurrency(saved)} of ${formatCurrency(target)}</p>
+                            </div>
+                            <span class="text-xs font-bold text-brand-600 dark:text-brand-400 shrink-0">${pct}%</span>
+                        </div>
+                        <div class="w-full bg-slate-200 dark:bg-slate-600 h-2 rounded-full overflow-hidden">
+                            <div class="bg-brand-500 h-2 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 pt-1">
+                            <button type="button" onclick="openAddSavingsFundsModal('${sg.id}', ${saved})" class="px-2.5 py-1.5 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-solid fa-plus mr-1"></i>Add Funds
+                            </button>
+                            <button type="button" onclick="confirmConvertGoalToProject('${sg.id}')" class="px-2.5 py-1.5 bg-indigo-50 dark:bg-indigo-900/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 rounded-lg text-xs font-semibold transition">
+                                Convert to Project
+                            </button>
                         </div>
                     </div>
                 `;

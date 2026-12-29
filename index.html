@@ -1077,7 +1077,7 @@
                     <button type="button" onclick="closeModal('csv-import-modal')" class="min-h-[44px] px-4 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-semibold rounded-xl text-sm">Cancel</button>
                     <button type="button" onclick="importSelectedCsvRows()" id="csv-import-submit-btn" class="min-h-[44px] px-5 bg-brand-500 hover:bg-brand-600 text-white font-semibold rounded-xl text-sm shadow-md flex items-center gap-2">
                         <i class="fa-solid fa-cloud-arrow-up"></i>
-                        <span>Import Selected</span>
+                        <span id="csv-import-submit-label">Import 0 Selected</span>
                     </button>
                 </div>
             </div>
@@ -2373,14 +2373,16 @@
 
         // Client-Side CSV Statement Importer (100% local parsing + merchant privacy cleanup)
         let parsedCsvMatrix = [];
-        let csvPreviewItems = [];
+        let stagedImportRows = [];
 
         window.openCsvImportModal = function() {
             parsedCsvMatrix = [];
-            csvPreviewItems = [];
+            stagedImportRows = [];
             document.getElementById('csv-file-input').value = '';
             document.getElementById('csv-preview-tbody').innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">Select a bank or credit card .CSV file above to preview and categorize transactions.</td></tr>`;
             document.getElementById('csv-selected-summary').innerText = "0 transactions selected ($0.00)";
+            const submitLabel = document.getElementById('csv-import-submit-label');
+            if (submitLabel) submitLabel.innerText = "Import 0 Selected";
             document.getElementById('csv-import-modal').classList.remove('hidden');
         };
 
@@ -2502,7 +2504,21 @@
             const amtIdx = parseInt(document.getElementById('csv-col-amount').value, 10);
             const chargesNegative = document.getElementById('csv-invert-signs').checked;
 
-            csvPreviewItems = [];
+            function normalizeImportNote(str) {
+                return String(str || '').trim().toLowerCase().replace(/\s+/g, ' ');
+            }
+
+            function buildImportDupKey(dateStr, amt, noteStr) {
+                return `${dateStr}|${Math.abs(Number(amt || 0)).toFixed(2)}|${normalizeImportNote(noteStr)}`;
+            }
+
+            const existingKeys = new Set(
+                state.transactions
+                    .filter((tx) => tx.date && tx.amount !== undefined)
+                    .map((tx) => buildImportDupKey(tx.date, tx.amount, tx.notes))
+            );
+
+            stagedImportRows = [];
             for (let i = 1; i < parsedCsvMatrix.length; i++) {
                 const row = parsedCsvMatrix[i];
                 const isoDate = normalizeCsvDate(row[dateIdx]);
@@ -2514,12 +2530,19 @@
 
                 const cleanedNote = cleanBankMerchantName(row[descIdx]);
                 const guessedCat = guessExpenseCategory(cleanedNote);
-                csvPreviewItems.push({
-                    checked: true,
+                const dupKey = buildImportDupKey(isoDate, expenseAmt, cleanedNote);
+                const isDuplicate = existingKeys.has(dupKey);
+                if (!isDuplicate) {
+                    existingKeys.add(dupKey);
+                }
+
+                stagedImportRows.push({
+                    selected: !isDuplicate,
                     date: isoDate,
                     category: guessedCat,
-                    notes: cleanedNote,
-                    amount: expenseAmt
+                    note: cleanedNote,
+                    amount: expenseAmt,
+                    isDuplicate
                 });
             }
 
@@ -2528,7 +2551,7 @@
 
         function renderCsvPreviewTable() {
             const tbody = document.getElementById('csv-preview-tbody');
-            if (csvPreviewItems.length === 0) {
+            if (stagedImportRows.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">No expense charges matched the selected columns (try toggling the "Charges -" checkbox).</td></tr>`;
                 updateCsvSelectedSummary();
                 return;
@@ -2536,21 +2559,24 @@
 
             const categories = getBudgetCategories();
 
-            tbody.innerHTML = csvPreviewItems.map((item, idx) => `
-                <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/40">
+            tbody.innerHTML = stagedImportRows.map((item, idx) => `
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/40 ${item.isDuplicate ? 'bg-amber-50/40 dark:bg-amber-900/10' : ''}">
                     <td class="py-2 px-3">
-                        <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="csvPreviewItems[${idx}].checked = this.checked; updateCsvSelectedSummary();" class="w-4 h-4 rounded accent-brand-500">
+                        <input type="checkbox" ${item.selected ? 'checked' : ''} onchange="stagedImportRows[${idx}].selected = this.checked; updateCsvSelectedSummary();" class="w-4 h-4 rounded accent-brand-500">
                     </td>
                     <td class="py-2 px-2">
-                        <input type="date" value="${escapeHtml(item.date)}" onchange="csvPreviewItems[${idx}].date = this.value" class="px-2 py-1 rounded border border-slate-300 dark:border-slate-600 bg-transparent text-xs">
+                        <input type="date" value="${escapeHtml(item.date)}" onchange="stagedImportRows[${idx}].date = this.value" class="px-2 py-1 rounded border border-slate-300 dark:border-slate-600 bg-transparent text-xs">
                     </td>
                     <td class="py-2 px-2">
-                        <select onchange="csvPreviewItems[${idx}].category = this.value" class="px-2 py-1 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-xs font-medium">
+                        <select onchange="stagedImportRows[${idx}].category = this.value" class="px-2 py-1 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-xs font-medium">
                             ${categories.map((cat) => `<option value="${escapeHtml(cat)}" ${item.category === cat ? 'selected' : ''}>${escapeHtml(cat)}</option>`).join('')}
                         </select>
                     </td>
                     <td class="py-2 px-2">
-                        <input type="text" value="${escapeHtml(item.notes)}" onchange="csvPreviewItems[${idx}].notes = this.value" class="w-full px-2 py-1 rounded border border-slate-300 dark:border-slate-600 bg-transparent text-xs">
+                        <div class="flex items-center gap-1.5">
+                            <input type="text" value="${escapeHtml(item.note)}" onchange="stagedImportRows[${idx}].note = this.value" class="w-full px-2 py-1 rounded border border-slate-300 dark:border-slate-600 bg-transparent text-xs">
+                            ${item.isDuplicate ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 text-[10px] font-bold shrink-0">Duplicate</span>' : ''}
+                        </div>
                     </td>
                     <td class="py-2 px-3 text-right font-bold">${formatCurrency(item.amount)}</td>
                 </tr>
@@ -2560,19 +2586,28 @@
         }
 
         window.toggleAllCsvRows = function(checked) {
-            csvPreviewItems.forEach((item) => { item.checked = checked; });
+            stagedImportRows.forEach((item) => { item.selected = checked; });
             renderCsvPreviewTable();
         };
 
         window.updateCsvSelectedSummary = function() {
-            const selected = csvPreviewItems.filter((item) => item.checked);
+            const selected = stagedImportRows.filter((item) => item.selected === true);
             const total = selected.reduce((sum, item) => sum + item.amount, 0);
             document.getElementById('csv-selected-summary').innerText = `${selected.length} transactions selected (${formatCurrency(total)})`;
+
+            const submitLabel = document.getElementById('csv-import-submit-label');
+            if (submitLabel) submitLabel.innerText = `Import ${selected.length} Selected`;
+
+            const selectAllEl = document.getElementById('csv-select-all');
+            if (selectAllEl) {
+                selectAllEl.checked = stagedImportRows.length > 0 && selected.length === stagedImportRows.length;
+                selectAllEl.indeterminate = selected.length > 0 && selected.length < stagedImportRows.length;
+            }
         };
 
         window.importSelectedCsvRows = async function() {
             if (!currentUser || !db) return;
-            const selected = csvPreviewItems.filter((item) => item.checked && item.date && item.amount > 0);
+            const selected = stagedImportRows.filter((item) => item.selected === true && item.date && item.amount > 0);
             if (selected.length === 0) {
                 showToast("Select at least one transaction to import.", "error");
                 return;
@@ -2588,7 +2623,7 @@
                         date: item.date,
                         category: item.category,
                         amount: item.amount,
-                        notes: item.notes,
+                        notes: item.note,
                         author,
                         createdAt: new Date().toISOString()
                     }))
